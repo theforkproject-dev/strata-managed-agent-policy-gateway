@@ -1,0 +1,37 @@
+cvm-version: 0.7.5
+cpus: 2
+memory: 4096
+
+containers:
+  - name: "managed-agent-policy-gateway"
+    image: "ghcr.io/theforkproject-dev/strata-ebo-mcps:tinfoil-managed-agent-policy-gateway-001@sha256:e9e1bb500c7704af587865b342b4130aba8e11ed51ffdf3fef842d4fa2207d20"
+    env:
+      - HOST: "0.0.0.0"
+      - PORT: "8080"
+      - NODE_OPTIONS: "--dns-result-order=ipv4first"
+      - STRATA_GATEWAY_KIND: "managed-agent-policy"
+      - DATA_DIR: "/mnt/ramdisk/managed-agent-policy-gateway"
+      - PUBLIC_BASE_URL: "https://strata-managed-agent-policy-gateway.amotivv.containers.tinfoil.dev"
+      - POLICY_WITNESS_URLS: "p1=https://strata-email-policy-witness-1.fly.dev,p2=https://strata-email-policy-witness-2.fly.dev,p3=https://strata-email-policy-witness-3.fly.dev"
+      - POLICY_WITNESS_THRESHOLD: "2"
+      - MANAGED_AGENT_POLICY_EPOCH_ID: "managed-agent-policy-epoch-001"
+      - MANAGED_AGENT_POLICY_BUNDLE_DIGEST: "ff969ee6a7e81df48133a592b9930e88de62db37e4091a7726215f6a12b3ebd0"
+      - GATEWAY_ID: "gateway:managed-agent-policy"
+      - GATEWAY_KEY_ID: "gateway:managed-agent-policy"
+      - GATEWAY_TINFOIL_CONTAINER_NAME: "strata-managed-agent-policy-gateway"
+      - GATEWAY_TINFOIL_CONFIG_REPO: "theforkproject-dev/strata-managed-agent-policy-gateway"
+      - GATEWAY_TINFOIL_CONFIG_TAG: "v0.1.0-managed-agent-policy-gateway.1"
+      - GATEWAY_TINFOIL_IMAGE_DIGEST: "sha256:e9e1bb500c7704af587865b342b4130aba8e11ed51ffdf3fef842d4fa2207d20"
+    command: ["node", "src/server.js"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+shim:
+  upstream-port: 8080
+  paths:
+    - /health
+    - /v1/evaluate
